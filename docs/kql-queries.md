@@ -1,6 +1,10 @@
-# KQL queries (Application Insights → Logs)  — 📸 screenshot each result after deployment
+# KQL queries (Application Insights, Logs)
 
-> Written against the standard Application Insights tables; column/role names may differ slightly in your workspace — unverified until run.
+Team: Bhungani Kenil Shaileshbhai, Venil Virani, Dhruv Virani.
+
+**Status: examples only. No query has been run because no Application Insights workspace exists. Screenshots of results must be collected after an Azure deployment.**
+
+> Written against the standard Application Insights tables; column and role names may differ slightly in a real workspace. Untested.
 
 **1. Inferences per hour** — custom metric emitted by the API (`inferences_total`) and `worker_done` logs from the worker.
 ```kusto
@@ -30,5 +34,5 @@ requests
 ```
 Errors and poisoned work: `exceptions | where timestamp > ago(24h) | summarize count() by outerMessage`.
 
-**Alert** (created by `post-deploy.ps1`): failed requests or exceptions in 15 min > 0 → e-mail. Trigger it deliberately with the
-failure scenario in README (invalid `API_URL`), then 📸 screenshot the fired alert and the e-mail.
+**Alert** (created by `post-deploy.ps1`): failed requests or exceptions in 15 min > 0 to e-mail. Trigger it deliberately with the
+failure scenario in README (invalid `API_URL`), then capture a screenshot of the fired alert and the e-mail.

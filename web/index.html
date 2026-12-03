@@ -3,59 +3,394 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sentiment Pipeline Dashboard</title>
+  <meta name="description" content="Dashboard for the event-driven sentiment analysis pipeline: live API status, sentiment prediction, model evaluation and pipeline architecture.">
+  <title>Sentiment Pipeline | Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <h1>Sentiment Pipeline</h1>
-      <p class="sub">Upload a review CSV to <code>input/</code> and results appear here automatically.</p>
+<div class="shell">
+
+  <aside class="sidebar" id="sidebar" aria-label="Primary">
+    <div class="brand">
+      <div class="brand-mark"><i class="fa-solid fa-wave-square" aria-hidden="true"></i></div>
+      <div>
+        <div class="brand-name">Sentiment Pipeline</div>
+        <div class="brand-sub">Event-driven ML on Azure</div>
+      </div>
     </div>
-    <div class="refresh" aria-live="polite">
-      <span id="dot" class="dot"></span>
-      <span>Last refresh: <strong id="lastRefresh">—</strong></span>
-      <button id="refreshBtn" type="button">Refresh now</button>
+    <nav class="nav" aria-label="Sections">
+      <div class="nav-label">Dashboard</div>
+      <a href="#overview" data-nav="overview"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i>Overview</a>
+      <a href="#predict" data-nav="predict"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>Predict</a>
+      <a href="#model" data-nav="model"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>Model performance</a>
+      <a href="#pipeline" data-nav="pipeline"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i>Pipeline status</a>
+      <a href="#architecture" data-nav="architecture"><i class="fa-solid fa-sitemap" aria-hidden="true"></i>Architecture</a>
+      <a href="#about" data-nav="about"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>About and team</a>
+    </nav>
+    <div class="side-foot">
+      <strong>ECE Paris</strong>
+      Distributed Systems and AI<br>Capstone project 2026-2027
     </div>
-  </header>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
 
-  <main>
-    <div id="banner" class="banner" hidden role="alert"></div>
+  <div class="main">
+    <header class="topbar">
+      <div class="wrap">
+        <div class="topbar-title">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+          <span class="long">Sentiment analysis dashboard</span>
+        </div>
+        <div class="topbar-right">
+          <span class="pill" id="apiPill" role="status"><span class="dot"></span><span id="apiPillText">Checking API</span></span>
+          <button class="btn small" id="refreshBtn" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i>Refresh</button>
+        </div>
+      </div>
+    </header>
 
-    <section class="kpis" aria-label="Summary">
-      <article class="card kpi"><h2>Reviews processed</h2><p id="kTotal" class="num">—</p></article>
-      <article class="card kpi pos"><h2>Positive</h2><p id="kPos" class="num">—</p></article>
-      <article class="card kpi neg"><h2>Negative</h2><p id="kNeg" class="num">—</p></article>
-      <article class="card kpi"><h2>Avg. confidence</h2><p id="kConf" class="num">—</p></article>
-      <article class="card kpi"><h2>Files</h2><p id="kFiles" class="num">—</p><p id="kFilesSub" class="hint"></p></article>
-    </section>
+    <div class="wrap">
 
-    <section id="empty" class="card empty" hidden>
-      <h2>No results yet</h2>
-      <p>Nothing has been processed. Upload a <code>.csv</code> with a <code>text</code> column to the
-      <code>input</code> container and this page will update within a minute.</p>
-    </section>
+      <!-- ===================== OVERVIEW ===================== -->
+      <section id="overview" class="hero" aria-labelledby="h-overview">
+        <div>
+          <div class="eyebrow">Project overview</div>
+          <h1 id="h-overview">Customer review sentiment, scored by a containerised ML API.</h1>
+          <p>A CSV dropped into Blob Storage is validated, queued, scored by a TF-IDF and Logistic Regression model served through FastAPI,
+             stored, and shown here. This dashboard reads live data from the API and the evaluation report; anything that needs
+             Azure is labelled as not configured.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#predict"><i class="fa-solid fa-bolt" aria-hidden="true"></i>Try a prediction</a>
+            <a class="btn" href="#architecture"><i class="fa-solid fa-sitemap" aria-hidden="true"></i>View architecture</a>
+          </div>
+        </div>
+        <div class="status-list" aria-label="System status">
+          <div class="status-row">
+            <div class="what"><i class="fa-solid fa-server" aria-hidden="true"></i><div><div class="name">ML API</div><div class="detail" id="stApiDetail">Waiting for response</div></div></div>
+            <span class="pill" id="stApi"><span class="dot"></span>Checking</span>
+          </div>
+          <div class="status-row">
+            <div class="what"><i class="fa-solid fa-brain" aria-hidden="true"></i><div><div class="name">Model</div><div class="detail" id="stModelDetail">Loading evaluation report</div></div></div>
+            <span class="pill" id="stModel"><span class="dot"></span>Checking</span>
+          </div>
+          <div class="status-row">
+            <div class="what"><i class="fa-solid fa-cloud" aria-hidden="true"></i><div><div class="name">Azure pipeline feed</div><div class="detail" id="stPipeDetail">Event-driven processing</div></div></div>
+            <span class="pill" id="stPipe"><span class="dot"></span>Checking</span>
+          </div>
+        </div>
+      </section>
 
-    <section id="content">
-      <div class="charts">
-        <article class="card"><h2>Sentiment distribution</h2><div class="chartbox"><canvas id="pie"></canvas></div></article>
-        <article class="card wide"><h2>Sentiment per processed file (oldest → newest)</h2><div class="chartbox"><canvas id="history"></canvas></div></article>
+      <div class="stats" aria-label="Model summary from evaluation report">
+        <div class="stat"><div class="k">Model version</div><div class="v mono" id="sVersion">-</div><div class="n" id="sModelName">-</div></div>
+        <div class="stat"><div class="k">Test F1 score</div><div class="v" id="sF1">-</div><div class="n" id="sF1n">held-out test set</div></div>
+        <div class="stat"><div class="k">Test accuracy</div><div class="v" id="sAcc">-</div><div class="n" id="sAccn">-</div></div>
+        <div class="stat"><div class="k">CPU inference, mean</div><div class="v" id="sLat">-</div><div class="n" id="sLatn">single review</div></div>
+      </div>
+      <h3 class="sub stats-title">Live API metrics <span style="text-transform:none;letter-spacing:0;font-weight:500">(since the API process started)</span></h3>
+      <div class="stats live" id="liveStats" aria-label="Live API metrics">
+        <div class="stat"><div class="k">Predict calls</div><div class="v" id="mCalls">-</div></div>
+        <div class="stat"><div class="k">Reviews scored</div><div class="v" id="mReviews">-</div></div>
+        <div class="stat"><div class="k">Avg. latency</div><div class="v" id="mLat">-</div></div>
+        <div class="stat"><div class="k">Uptime</div><div class="v" id="mUp">-</div></div>
       </div>
 
-      <article class="card">
-        <h2>Recent files</h2>
-        <div class="tablewrap">
-          <table>
-            <thead><tr><th>File</th><th>Status</th><th>Reviews</th><th>Pos / Neg</th><th>Dominant</th><th>Confidence</th><th>Model</th><th>Time</th></tr></thead>
-            <tbody id="rows"></tbody>
-          </table>
+      <!-- ===================== PREDICT ===================== -->
+      <section id="predict" class="block" aria-labelledby="h-predict">
+        <div class="block-head">
+          <div class="eyebrow">Sentiment prediction</div>
+          <h2 id="h-predict">Score a review</h2>
+          <p class="lede">Text is sent to <code>POST /predict</code> of the ML API. The label and confidence shown are the API response, unmodified.</p>
         </div>
-      </article>
-    </section>
-  </main>
+        <div id="predictBanner" class="banner err" role="alert" hidden></div>
+        <div class="workspace" style="margin-top:0">
+          <div class="ws-left">
+            <div class="seg" role="group" aria-label="Input mode">
+              <button type="button" id="modeSingle" aria-pressed="true">Single review</button>
+              <button type="button" id="modeBatch" aria-pressed="false">Batch (one per line)</button>
+            </div>
+            <label class="fld" for="reviewText" id="fldLabel">Review text</label>
+            <textarea id="reviewText" maxlength="5000" placeholder="Paste or type a customer review, for example: The battery life is excellent." spellcheck="true"></textarea>
+            <div class="fld-meta"><span id="fldHint">Up to 5,000 characters</span><span id="charCount" class="tnum">0 / 5,000</span></div>
+            <div class="examples" id="examples">
+              <span class="lbl">Examples</span>
+              <button type="button" class="chip" data-ex="The battery life is excellent and the screen is gorgeous.">Positive</button>
+              <button type="button" class="chip" data-ex="The service was slow and the food arrived cold. Not coming back.">Negative</button>
+              <button type="button" class="chip" data-ex="It does what it says, although the setup took longer than I expected.">Mixed</button>
+            </div>
+            <div class="ws-actions">
+              <button class="btn primary" id="analyzeBtn" type="button"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Analyze sentiment</span></button>
+              <button class="btn ghost" id="clearBtn" type="button">Clear</button>
+              <span class="kbd">Ctrl + Enter</span>
+            </div>
+          </div>
+          <div class="ws-right" id="resultPane" aria-live="polite">
+            <div class="result-empty"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i><strong>No prediction yet</strong>Enter a review and run the analysis to see the API result here.</div>
+          </div>
+        </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script src="config.js"></script>
-  <script src="app.js"></script>
+        <div class="hist-head">
+          <div>
+            <h3 class="sub" style="margin:0">Prediction history</h3>
+            <p>Kept in this browser tab only. The API does not store predictions.</p>
+          </div>
+          <button class="btn small ghost" id="clearHistBtn" type="button" hidden><i class="fa-regular fa-trash-can" aria-hidden="true"></i>Clear history</button>
+        </div>
+        <div class="hist-grid">
+          <div class="panel tablewrap">
+            <table>
+              <thead><tr><th>Review</th><th>Sentiment</th><th class="num">Confidence</th><th class="num">Time</th></tr></thead>
+              <tbody id="histRows"></tbody>
+            </table>
+            <div class="empty-note" id="histEmpty">No predictions in this session yet.</div>
+          </div>
+          <aside aria-label="Session sentiment split">
+            <h3 class="sub">Session split</h3>
+            <div class="splitbar" id="splitBar"><i class="p" style="width:0"></i><i class="n" style="width:0"></i></div>
+            <div class="legend">
+              <span><span><i class="sw p"></i>Positive</span><b class="tnum" id="lgPos">0</b></span>
+              <span><span><i class="sw n"></i>Negative</span><b class="tnum" id="lgNeg">0</b></span>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===================== MODEL ===================== -->
+      <section id="model" class="block" aria-labelledby="h-model">
+        <div class="block-head">
+          <div class="eyebrow">Model performance</div>
+          <h2 id="h-model">Evaluation on a held-out test set</h2>
+          <p class="lede">Every number below is read from <code>model/evaluation_report.json</code>, produced by <code>model/train.py</code>. Nothing on this page is hand-entered.</p>
+        </div>
+        <div id="modelBanner" class="banner err" role="alert" hidden></div>
+        <div id="modelBody">
+          <div class="model-grid">
+            <div>
+              <h3 class="sub">Model comparison (test set)</h3>
+              <div class="panel tablewrap">
+                <table>
+                  <thead><tr><th>Model</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">CV F1</th></tr></thead>
+                  <tbody id="cmpRows"></tbody>
+                </table>
+              </div>
+              <p class="note" id="cmpNote"></p>
+              <div style="margin-top:32px">
+                <h3 class="sub">Metric breakdown</h3>
+                <div id="metricBars"></div>
+                <div class="legend-row" id="metricLegend"></div>
+              </div>
+            </div>
+            <div>
+              <h3 class="sub">Confusion matrix, selected model</h3>
+              <div class="cm" id="cm" role="table" aria-label="Confusion matrix"></div>
+              <dl class="facts" id="facts"></dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== PIPELINE ===================== -->
+      <section id="pipeline" class="block" aria-labelledby="h-pipeline">
+        <div class="block-head">
+          <div class="eyebrow">Pipeline status</div>
+          <h2 id="h-pipeline">Event-driven processing</h2>
+          <p class="lede">Stages of the Azure pipeline and what is actually running. Nothing is simulated: stages that need Azure resources are marked as not deployed.</p>
+        </div>
+        <div class="stages" id="stages"></div>
+
+        <div class="pipe-live">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+            <div>
+              <h3 class="sub" style="margin:0">Recent processing activity</h3>
+              <p style="color:var(--text-3);font-size:13px;margin-top:2px" id="pipeSub">Source: <code>GET /api/recent</code> of the Azure Function App</p>
+            </div>
+            <span class="pill" id="pipePill"><span class="dot"></span><span id="pipePillText">Checking</span></span>
+          </div>
+          <div id="pipeBanner" class="banner err" role="alert" hidden></div>
+          <div id="pipeNotConfigured" class="panel panel-pad" hidden>
+            <div class="banner" style="margin-bottom:16px"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><div><strong>Not configured.</strong> No <code>RECENT_URL</code> is set in <code>config.js</code>, so this dashboard is not connected to an Azure deployment. This is the expected state for the local demo.</div></div>
+            <p style="color:var(--text-2);font-size:14px">After the Azure deployment, <code>config.js</code> is generated with the URL of the <code>recent</code> function and this section shows processed files, sentiment totals and rejected or failed uploads, refreshed every 30 seconds.</p>
+          </div>
+          <div id="pipeEmpty" class="panel empty-note" hidden>
+            <strong style="display:block;color:var(--text-2);margin-bottom:4px">No results yet</strong>
+            Connected to the pipeline, but nothing has been processed. Upload a <code>.csv</code> with a <code>text</code> column to the <code>input</code> container.
+          </div>
+          <div id="pipeContent" hidden>
+            <div class="kpis">
+              <div class="stat"><div class="k">Reviews processed</div><div class="v" id="kTotal">-</div></div>
+              <div class="stat"><div class="k">Positive</div><div class="v" id="kPos" style="color:var(--pos)">-</div></div>
+              <div class="stat"><div class="k">Negative</div><div class="v" id="kNeg" style="color:var(--neg)">-</div></div>
+              <div class="stat"><div class="k">Avg. confidence</div><div class="v" id="kConf">-</div></div>
+              <div class="stat"><div class="k">Files</div><div class="v" id="kFiles">-</div><div class="n" id="kFilesSub"></div></div>
+            </div>
+            <div class="charts">
+              <div class="panel panel-pad"><h3 class="sub">Sentiment distribution</h3><div class="chartbox"><canvas id="pie"></canvas></div></div>
+              <div class="panel panel-pad"><h3 class="sub">Sentiment per file (oldest to newest)</h3><div class="chartbox"><canvas id="history"></canvas></div></div>
+            </div>
+            <div class="panel tablewrap" style="margin-top:20px">
+              <table>
+                <thead><tr><th>File</th><th>Status</th><th class="num">Reviews</th><th class="num">Pos / Neg</th><th>Dominant</th><th>Confidence</th><th>Model</th><th>Time</th></tr></thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== ARCHITECTURE ===================== -->
+      <section id="architecture" class="block" aria-labelledby="h-arch">
+        <div class="block-head">
+          <div class="eyebrow">Architecture</div>
+          <h2 id="h-arch">From upload to dashboard</h2>
+          <p class="lede">The numbers follow the data path: an upload raises an event, the dispatcher validates it and queues a message, the worker scores it through the API and stores the result.</p>
+        </div>
+        <div class="diagram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1064 540" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<title id="t">Event-driven sentiment pipeline architecture</title>
+<desc id="d">Blob input triggers Event Grid and the dispatcher function, which validates files and queues work. The worker function calls the ML API, writes results to Blob output and Cosmos DB, and the dashboard reads recent results.</desc>
+<rect width="1064" height="540" rx="10" fill="#0f1626"/>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fa3c7"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f2778a"/></marker></defs>
+<path d="M228 100L296 100" fill="none" stroke="#8fa3c7" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M498 100L566 100" fill="none" stroke="#8fa3c7" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M768 100L836 100" fill="none" stroke="#8fa3c7" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="263" y="92" font-size="10.5" fill="#aab6cc" text-anchor="middle" font-weight="400" font-family="ui-monospace, 'SF Mono', Consolas, monospace">BlobCreated</text>
+<text x="533" y="92" font-size="10.5" fill="#aab6cc" text-anchor="middle" font-weight="400" font-family="ui-monospace, 'SF Mono', Consolas, monospace">valid</text>
+<text x="803" y="92" font-size="10.5" fill="#aab6cc" text-anchor="middle" font-weight="400" font-family="ui-monospace, 'SF Mono', Consolas, monospace">dequeue</text>
+<path d="M938 154L938 258" fill="none" stroke="#8fa3c7" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="948" y="214" font-size="10.5" fill="#aab6cc" text-anchor="start" font-weight="400" font-family="ui-monospace, 'SF Mono', Consolas, monospace">POST /predict</text>
+<path d="M868 154L868 192L398 192" fill="none" stroke="#8fa3c7" stroke-width="1.6"/>
+<path d="M398 192L398 258" fill="none" stroke="#8fa3c7" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M668 192L668 258" fill="none" stroke="#8fa3c7" stroke-width="1.6" marker-end="url(#ar)"/>
+<circle cx="668" cy="192" r="3.2" fill="#8fa3c7"/>
+<text x="780" y="184" font-size="10.5" fill="#aab6cc" text-anchor="middle" font-weight="400" font-family="ui-monospace, 'SF Mono', Consolas, monospace">result JSON + metadata</text>
+<path d="M468 154L468 228L638 228L638 258" fill="none" stroke="#f2778a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+<text x="476" y="244" font-size="10.5" fill="#f2778a" text-anchor="start" font-weight="400" font-family="ui-monospace, 'SF Mono', Consolas, monospace">invalid file</text>
+<path d="M298 314L230 314" fill="none" stroke="#8fa3c7" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="263" y="307" font-size="10" fill="#aab6cc" text-anchor="middle" font-weight="400" font-family="ui-monospace, 'SF Mono', Consolas, monospace">GET</text>
+<text x="263" y="331" font-size="10" fill="#aab6cc" text-anchor="middle" font-weight="400" font-family="ui-monospace, 'SF Mono', Consolas, monospace">/api/recent</text>
+<rect x="30" y="48" width="196" height="104" rx="9" fill="#111a2c" stroke="#2a3a57" stroke-width="1.2"/>
+<circle cx="46" cy="68" r="10" fill="#6ea0ff"/>
+<text x="46" y="72" font-size="11.5" fill="#0a1020" text-anchor="middle" font-weight="700">1</text>
+<text x="64" y="73" font-size="14" fill="#e8edf6" text-anchor="start" font-weight="600">Blob Storage</text>
+<text x="46" y="100" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">input/ container</text>
+<rect x="46" y="116" width="118" height="22" rx="11" fill="#2f2410" stroke="#6b5420"/>
+<text x="105" y="131" font-size="11" fill="#f0b85a" text-anchor="middle" font-weight="600">Needs Azure</text>
+<rect x="300" y="48" width="196" height="104" rx="9" fill="#111a2c" stroke="#2a3a57" stroke-width="1.2"/>
+<circle cx="316" cy="68" r="10" fill="#6ea0ff"/>
+<text x="316" y="72" font-size="11.5" fill="#0a1020" text-anchor="middle" font-weight="700">2</text>
+<text x="334" y="73" font-size="14" fill="#e8edf6" text-anchor="start" font-weight="600">Event Grid + dispatcher</text>
+<text x="316" y="100" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">validates type, size, schema</text>
+<rect x="316" y="116" width="118" height="22" rx="11" fill="#152340" stroke="#2b4a85"/>
+<text x="375" y="131" font-size="11" fill="#7fb0ff" text-anchor="middle" font-weight="600">Logic unit-tested</text>
+<rect x="570" y="48" width="196" height="104" rx="9" fill="#111a2c" stroke="#2a3a57" stroke-width="1.2"/>
+<circle cx="586" cy="68" r="10" fill="#6ea0ff"/>
+<text x="586" y="72" font-size="11.5" fill="#0a1020" text-anchor="middle" font-weight="700">3</text>
+<text x="604" y="73" font-size="14" fill="#e8edf6" text-anchor="start" font-weight="600">Storage Queue</text>
+<text x="586" y="100" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">5 attempts, then -poison</text>
+<rect x="586" y="116" width="118" height="22" rx="11" fill="#2f2410" stroke="#6b5420"/>
+<text x="645" y="131" font-size="11" fill="#f0b85a" text-anchor="middle" font-weight="600">Needs Azure</text>
+<rect x="840" y="48" width="196" height="104" rx="9" fill="#111a2c" stroke="#2a3a57" stroke-width="1.2"/>
+<circle cx="856" cy="68" r="10" fill="#6ea0ff"/>
+<text x="856" y="72" font-size="11.5" fill="#0a1020" text-anchor="middle" font-weight="700">4</text>
+<text x="874" y="73" font-size="14" fill="#e8edf6" text-anchor="start" font-weight="600">Worker Function</text>
+<text x="856" y="100" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">idempotent, calls the API</text>
+<rect x="856" y="116" width="118" height="22" rx="11" fill="#152340" stroke="#2b4a85"/>
+<text x="915" y="131" font-size="11" fill="#7fb0ff" text-anchor="middle" font-weight="600">Logic unit-tested</text>
+<rect x="30" y="262" width="196" height="104" rx="9" fill="#111a2c" stroke="#2a3a57" stroke-width="1.2"/>
+<circle cx="46" cy="282" r="10" fill="#6ea0ff"/>
+<text x="46" y="286" font-size="11.5" fill="#0a1020" text-anchor="middle" font-weight="700">8</text>
+<text x="64" y="287" font-size="14" fill="#e8edf6" text-anchor="start" font-weight="600">Dashboard</text>
+<text x="46" y="314" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">static site + /api/recent</text>
+<rect x="46" y="330" width="118" height="22" rx="11" fill="#0f2a22" stroke="#1d5a45"/>
+<text x="105" y="345" font-size="11" fill="#3ecf8e" text-anchor="middle" font-weight="600">Verified locally</text>
+<rect x="300" y="262" width="196" height="104" rx="9" fill="#111a2c" stroke="#2a3a57" stroke-width="1.2"/>
+<circle cx="316" cy="282" r="10" fill="#6ea0ff"/>
+<text x="316" y="286" font-size="11.5" fill="#0a1020" text-anchor="middle" font-weight="700">7</text>
+<text x="334" y="287" font-size="14" fill="#e8edf6" text-anchor="start" font-weight="600">Cosmos DB</text>
+<text x="316" y="314" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">one document per file</text>
+<rect x="316" y="330" width="118" height="22" rx="11" fill="#2f2410" stroke="#6b5420"/>
+<text x="375" y="345" font-size="11" fill="#f0b85a" text-anchor="middle" font-weight="600">Needs Azure</text>
+<rect x="570" y="262" width="196" height="104" rx="9" fill="#111a2c" stroke="#2a3a57" stroke-width="1.2"/>
+<circle cx="586" cy="282" r="10" fill="#6ea0ff"/>
+<text x="586" y="286" font-size="11.5" fill="#0a1020" text-anchor="middle" font-weight="700">6</text>
+<text x="604" y="287" font-size="14" fill="#e8edf6" text-anchor="start" font-weight="600">Blob output/ rejected/</text>
+<text x="586" y="314" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">result JSON, reasons</text>
+<rect x="586" y="330" width="118" height="22" rx="11" fill="#2f2410" stroke="#6b5420"/>
+<text x="645" y="345" font-size="11" fill="#f0b85a" text-anchor="middle" font-weight="600">Needs Azure</text>
+<rect x="840" y="262" width="196" height="104" rx="9" fill="#111a2c" stroke="#2a3a57" stroke-width="1.2"/>
+<circle cx="856" cy="282" r="10" fill="#6ea0ff"/>
+<text x="856" y="286" font-size="11.5" fill="#0a1020" text-anchor="middle" font-weight="700">5</text>
+<text x="874" y="287" font-size="14" fill="#e8edf6" text-anchor="start" font-weight="600">ML API (FastAPI)</text>
+<text x="856" y="314" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">Container Apps, 0-2 replicas</text>
+<rect x="856" y="330" width="118" height="22" rx="11" fill="#0f2a22" stroke="#1d5a45"/>
+<text x="915" y="345" font-size="11" fill="#3ecf8e" text-anchor="middle" font-weight="600">Verified locally</text>
+<rect x="28" y="408" width="1008" height="64" rx="9" fill="none" stroke="#2a3a57" stroke-dasharray="6 5"/>
+<text x="48" y="433" font-size="10.5" fill="#7b89a3" text-anchor="start" font-weight="600">CROSS-CUTTING</text>
+<text x="48" y="451" font-size="12.5" fill="#e8edf6" text-anchor="start" font-weight="600">Application Insights + Log Analytics</text>
+<text x="48" y="467" font-size="11" fill="#aab6cc" text-anchor="start" font-weight="400">OpenTelemetry metrics, KQL, alert</text>
+<text x="378" y="451" font-size="12.5" fill="#e8edf6" text-anchor="start" font-weight="600">GitHub Actions CI/CD</text>
+<text x="378" y="467" font-size="11" fill="#aab6cc" text-anchor="start" font-weight="400">ruff, pytest, image to GHCR, OIDC deploy</text>
+<text x="708" y="451" font-size="12.5" fill="#e8edf6" text-anchor="start" font-weight="600">Managed identity</text>
+<text x="708" y="467" font-size="11" fill="#aab6cc" text-anchor="start" font-weight="400">no secrets, least privilege</text>
+<rect x="28" y="494" width="16" height="16" rx="4" fill="#0f2a22" stroke="#1d5a45"/>
+<text x="52" y="507" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">Verified locally (tests and live run)</text>
+<rect x="316.8" y="494" width="16" height="16" rx="4" fill="#152340" stroke="#2b4a85"/>
+<text x="340.8" y="507" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">Code and logic unit-tested, runtime not run</text>
+<rect x="644.0" y="494" width="16" height="16" rx="4" fill="#2f2410" stroke="#6b5420"/>
+<text x="668.0" y="507" font-size="11.5" fill="#aab6cc" text-anchor="start" font-weight="400">Requires Azure, not deployed</text>
+</svg>
+        </div>
+      </section>
+
+      <!-- ===================== ABOUT ===================== -->
+      <section id="about" class="block" aria-labelledby="h-about">
+        <div class="block-head">
+          <div class="eyebrow">About and team</div>
+          <h2 id="h-about">Project information</h2>
+        </div>
+        <div class="about-grid">
+          <div>
+            <h3 class="sub">Project</h3>
+            <dl class="dl">
+              <dt>Title</dt><dd>Event-driven Machine Learning pipeline on Azure</dd>
+              <dt>Task</dt><dd>Binary sentiment classification of short customer reviews</dd>
+              <dt>Dataset</dt><dd>UCI Sentiment Labelled Sentences (Amazon, IMDb, Yelp)</dd>
+              <dt>Model</dt><dd>TF-IDF with Logistic Regression, scikit-learn</dd>
+              <dt>Serving</dt><dd>FastAPI in a multi-stage Docker image</dd>
+              <dt>Orchestration</dt><dd>Azure Functions, Event Grid, Storage Queue, Cosmos DB</dd>
+              <dt>Module</dt><dd>Distributed Systems and AI, Artificial Intelligence group</dd>
+              <dt>Institution</dt><dd>ECE Paris, capstone project 2026-2027</dd>
+            </dl>
+          </div>
+          <div id="team">
+            <h3 class="sub">Project team</h3>
+            <ol class="team" aria-label="Project team">
+              <li><span class="idx">01</span><span class="nm">Bhungani Kenil Shaileshbhai</span></li>
+              <li><span class="idx">02</span><span class="nm">Venil Virani</span></li>
+              <li><span class="idx">03</span><span class="nm">Dhruv Virani</span></li>
+            </ol>
+            <p class="team-note">Developed by the three team members listed above.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <div class="wrap">
+        <div>
+          <strong>Sentiment Pipeline</strong> &middot; ECE Paris, Distributed Systems and AI, 2026-2027
+          <div class="team-line" aria-label="Developed by"><span>Bhungani Kenil Shaileshbhai</span><span>Venil Virani</span><span>Dhruv Virani</span></div>
+        </div>
+        <div>Released under the MIT License</div>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

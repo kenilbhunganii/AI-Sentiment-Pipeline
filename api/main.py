@@ -8,6 +8,7 @@ from pathlib import Path
 
 import joblib
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from schemas import (
@@ -63,6 +64,24 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Sentiment API", version=API_VERSION, lifespan=lifespan)
+
+# CORS configuration for the local dashboard
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://127.0.0.1:5500,http://localhost:5500"
+    ).split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(RequestValidationError)
