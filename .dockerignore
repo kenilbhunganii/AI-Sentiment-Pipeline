@@ -1,0 +1,6 @@
+**
+!api/main.py
+!api/schemas.py
+!api/VERSION
+!api/requirements.txt
+!model/model-1.0.0.joblib

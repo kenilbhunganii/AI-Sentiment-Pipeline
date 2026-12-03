@@ -1,0 +1,31 @@
+# Rendered by deploy.ps1 (placeholders in {{ }}). Adds liveness + readiness probes, which the
+# `az containerapp create` flags cannot express. 0.25 vCPU / 0.5 GiB, scale 0..2.
+properties:
+  template:
+    containers:
+      - name: api
+        image: "{{IMAGE}}"
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+        env:
+          - name: APPLICATIONINSIGHTS_CONNECTION_STRING
+            secretRef: appinsights-conn
+          - name: MODEL_VERSION
+            value: "1.0.0"
+          - name: OTEL_SERVICE_NAME
+            value: sentiment-api
+        probes:
+          - type: Liveness
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            failureThreshold: 3
+          - type: Readiness
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+    scale:
+      minReplicas: 0
+      maxReplicas: 2

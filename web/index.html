@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentiment Pipeline Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Sentiment Pipeline</h1>
+      <p class="sub">Upload a review CSV to <code>input/</code> and results appear here automatically.</p>
+    </div>
+    <div class="refresh" aria-live="polite">
+      <span id="dot" class="dot"></span>
+      <span>Last refresh: <strong id="lastRefresh">—</strong></span>
+      <button id="refreshBtn" type="button">Refresh now</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" hidden role="alert"></div>
+
+    <section class="kpis" aria-label="Summary">
+      <article class="card kpi"><h2>Reviews processed</h2><p id="kTotal" class="num">—</p></article>
+      <article class="card kpi pos"><h2>Positive</h2><p id="kPos" class="num">—</p></article>
+      <article class="card kpi neg"><h2>Negative</h2><p id="kNeg" class="num">—</p></article>
+      <article class="card kpi"><h2>Avg. confidence</h2><p id="kConf" class="num">—</p></article>
+      <article class="card kpi"><h2>Files</h2><p id="kFiles" class="num">—</p><p id="kFilesSub" class="hint"></p></article>
+    </section>
+
+    <section id="empty" class="card empty" hidden>
+      <h2>No results yet</h2>
+      <p>Nothing has been processed. Upload a <code>.csv</code> with a <code>text</code> column to the
+      <code>input</code> container and this page will update within a minute.</p>
+    </section>
+
+    <section id="content">
+      <div class="charts">
+        <article class="card"><h2>Sentiment distribution</h2><div class="chartbox"><canvas id="pie"></canvas></div></article>
+        <article class="card wide"><h2>Sentiment per processed file (oldest → newest)</h2><div class="chartbox"><canvas id="history"></canvas></div></article>
+      </div>
+
+      <article class="card">
+        <h2>Recent files</h2>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>File</th><th>Status</th><th>Reviews</th><th>Pos / Neg</th><th>Dominant</th><th>Confidence</th><th>Model</th><th>Time</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

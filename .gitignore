@@ -1,0 +1,28 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# Secrets / local config - NEVER commit
+local.settings.json
+.env
+*.env
+*.pem
+*.key
+# Azure Functions / tooling
+.azure/
+.python_packages/
+__azurite_db_*.json
+__blobstorage__/
+__queuestorage__/
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Build output
+*.zip
+infra/.generated/
+web/config.js

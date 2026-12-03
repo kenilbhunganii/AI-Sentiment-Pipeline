@@ -1,0 +1,75 @@
+# Deploys the image built by CI to Azure Container Apps, the Functions code, and the dashboard.
+# Auth: OIDC federated credential on a user-assigned managed identity. No Azure secret is stored.
+# Required GitHub *secrets* (identifiers only): AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+# Required GitHub *variable*: TEAM  (same value as -Team in infra/deploy.ps1)
+#
+# PRIVATE repository on GitHub Free/Pro/Team (no required reviewers): delete the `environment:` line
+# below and create the federated credential with subject  repo:<account>/<repo>:ref:refs/heads/main
+# (see infra/README.md). Keep workflow_dispatch as the manual trigger.
+name: Deploy
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC token request
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production # subject: repo:<account>/<repo>:environment:production (manual approval)
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      RG: rg-projet-${{ vars.TEAM }}
+      APP: api-${{ vars.TEAM }}
+      FUNC: func-${{ vars.TEAM }}
+      ST: st${{ vars.TEAM }}pipe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Update Container App (ML API)
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/api:${SHA}"
+          az containerapp update -n "$APP" -g "$RG" --image "$IMAGE" \
+            --set-env-vars "API_VERSION=$(cat api/VERSION)" "GIT_SHA=${SHA}"
+
+      - name: Deploy Function App
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.FUNC }}
+          package: functions
+          sku: flexconsumption
+          remote-build: true
+
+      - name: Publish dashboard to $web
+        run: |
+          HOST=$(az functionapp show -n "$FUNC" -g "$RG" --query defaultHostName -o tsv)
+          mkdir -p dist && cp web/index.html web/style.css web/app.js dist/
+          printf 'window.DASHBOARD_CONFIG = { RECENT_URL: "https://%s/api/recent", REFRESH_SECONDS: 30 };\n' "$HOST" > dist/config.js
+          az storage blob upload-batch --account-name "$ST" --auth-mode login -d '$web' -s dist --overwrite
+
+      - name: Smoke test (GET /version shows the new build)
+        run: |
+          FQDN=$(az containerapp show -n "$APP" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv)
+          for i in 1 2 3 4 5 6; do
+            curl -fsS "https://$FQDN/version" && exit 0
+            sleep 10
+          done
+          exit 1

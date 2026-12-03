@@ -1,0 +1,16 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "STORAGE_ACCOUNT_URL_BLOB": "http://127.0.0.1:10000/devstoreaccount1",
+    "STORAGE_ACCOUNT_URL_QUEUE": "http://127.0.0.1:10001/devstoreaccount1",
+    "COSMOS_ENDPOINT": "<https://cosmos-TEAM.documents.azure.com:443/>",
+    "COSMOS_DATABASE": "pipeline",
+    "COSMOS_CONTAINER": "inferences",
+    "API_URL": "http://localhost:8000",
+    "ALLOWED_ORIGIN": "http://localhost:8080",
+    "MAX_FILE_BYTES": "1048576",
+    "MAX_ROWS": "500"
+  }
+}

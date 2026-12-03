@@ -1,0 +1,103 @@
+{
+  "model_version": "1.0.0",
+  "selected_model": "logistic_regression",
+  "selection_rule": "highest 5-fold CV F1 on the training set",
+  "random_seed": 42,
+  "dataset": {
+    "name": "UCI Sentiment Labelled Sentences (Amazon, IMDb, Yelp)",
+    "train_rows": 2377,
+    "test_rows": 595,
+    "train_positive": 1189,
+    "train_negative": 1188,
+    "test_positive": 297,
+    "test_negative": 298
+  },
+  "labels": {
+    "0": "negative",
+    "1": "positive"
+  },
+  "results": {
+    "majority_baseline": {
+      "test": {
+        "accuracy": 0.4992,
+        "precision": 0.4992,
+        "recall": 1.0,
+        "f1": 0.6659,
+        "confusion_matrix": [
+          [
+            0,
+            298
+          ],
+          [
+            0,
+            297
+          ]
+        ]
+      }
+    },
+    "logistic_regression": {
+      "best_params": {
+        "clf__C": "10",
+        "tfidf__ngram_range": "(1, 1)"
+      },
+      "cv_f1_mean": 0.8253,
+      "test": {
+        "accuracy": 0.8437,
+        "precision": 0.8377,
+        "recall": 0.8519,
+        "f1": 0.8447,
+        "confusion_matrix": [
+          [
+            249,
+            49
+          ],
+          [
+            44,
+            253
+          ]
+        ]
+      }
+    },
+    "multinomial_nb": {
+      "best_params": {
+        "clf__alpha": "1.0",
+        "tfidf__ngram_range": "(1, 1)"
+      },
+      "cv_f1_mean": 0.8202,
+      "test": {
+        "accuracy": 0.8185,
+        "precision": 0.8203,
+        "recall": 0.8148,
+        "f1": 0.8176,
+        "confusion_matrix": [
+          [
+            245,
+            53
+          ],
+          [
+            55,
+            242
+          ]
+        ]
+      }
+    }
+  },
+  "artefact": {
+    "file": "model-1.0.0.joblib",
+    "size_mb": 0.068,
+    "limit_mb": 100
+  },
+  "inference_cpu": {
+    "samples": 300,
+    "mean_ms": 0.521,
+    "p95_ms": 0.657,
+    "max_ms": 0.779
+  },
+  "environment": {
+    "python": "3.12.3",
+    "scikit_learn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0"
+  }
+}

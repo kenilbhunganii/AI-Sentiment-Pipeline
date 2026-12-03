@@ -1,0 +1,4 @@
+# Local development: everything needed to train, run the API, run the Functions logic and test.
+-r model/requirements.txt
+-r api/requirements-dev.txt
+-r functions/requirements.txt
